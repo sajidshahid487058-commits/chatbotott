@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Anamnesis: Advanced Medical Diagnosis Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --blue-950: #081a4b; 
+            --blue-900: #0c2461; 
+            --blue-800: #1e3799; 
+            --blue-700: #2e5cbf; 
+            --blue-600: #4a69bd;
+            --card: #ffffff; 
+            --border: #e5e7eb; 
+            --ink: #0f172a; 
+            --muted: #52607a;
+            --accent: #4a69bd; 
+            --accent-strong: #1e3799; 
+            --chip: #e3f2fd; 
+            --chip-b: #bbdefb;
+            --shadow: 0 15px 35px rgba(0,0,0,.20); 
+            --soft: 0 8px 24px rgba(2,12,40,.12);
+            --success: #16a34a; 
+            --danger: #dc2626; 
+            --primary: #2563eb;
+        }
+        
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--blue-900) 0%, var(--blue-800) 50%, var(--blue-600) 100%);
+            background-attachment: fixed;
+            color: var(--ink);
+            font: 16px/1.5 system-ui, Segoe UI, Roboto, Helvetica, Arial;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            min-height: 0;
+        }
+        
+        header {
+            background: linear-gradient(to right, var(--blue-900), var(--blue-800));
+            color: #fff;
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        header h2 {
+            margin: 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .small {
+            opacity: .9;
+            font-size: 0.9rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid #cfe0ff;
+            background: #f8fbff;
+            color: #1e3a8a;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        
+        .tab:hover {
+            background: var(--accent-strong);
+            color: #fff;
+        }
+        
+        .patientSplit {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 16px;
+            flex: 1;
+            min-height: 0;
+        }
+        
+        @media (max-width: 900px) {
+            .patientSplit {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--soft);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            max-height: 700px;
+            overflow: hidden;
+        }
+        
+        .sectionHeader {
+            position: sticky;
+            top: -16px;
+            z-index: 1;
+            margin: -16px -16px 12px;
+            padding: 14px 16px;
+            border-radius: 16px 16px 0 0;
+            color: #fff;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--blue-950) 0%, var(--blue-900) 35%, var(--blue-700) 100%);
+            box-shadow: 0 1px 0 rgba(0,0,0,.06), inset 0 -1px 0 rgba(255,255,255,.08);
+        }
+        
+        label {
+            display: block;
+            margin: 10px 0 6px;
+            color: var(--muted);
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 24px;
+            border: 1px solid #d0d7e2;
+            background: #fff;
+            color: var(--ink);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(74,105,189,.15);
+        }
+        
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .col {
+            flex: 1 1 240px;
+            min-width: 220px;
+        }
+        
+        .chat {
+            flex: 1;
+            overflow: auto;
+            border: 1px solid var(--border);
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: inset 0 0 0 1px #eef2f7, 0 6px 24px rgba(2,12,40,.06);
+            margin-top: 8px;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .msg {
+            max-width: 82%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            line-height: 1.45;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .msg.bot {
+            align-self: flex-start;
+            background: #fff;
+            border: 1px solid #edf1f7;
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+            border-left: 4px solid var(--accent);
+            border-bottom-left-radius: 5px;
+        }
+        
+        .msg.user {
+            margin-left: auto;
+            background: linear-gradient(to right, var(--blue-600), var(--blue-800));
+            color: #fff;
+            border-bottom-right-radius: 6px;
+        }
+        
+        .msg.note {
+            background: #fff;
+            border: 1px dashed #cfe0ff;
+            color: #334155;
+            font-style: italic;
+        }
+        
+        .pill {
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: #eef4ff;
+            border: 1px solid #cfe0ff;
+            color: #334155;
+            margin-top: 8px;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        
+        .composer {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #fff;
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.06);
+            flex: 1;
+        }
+        
+        .composer input {
+            border: none;
+            box-shadow: none;
+            padding: 10px 14px;
+            border-radius: 24px;
+            flex: 1;
+        }
+        
+        .composer input:focus {
+            outline: none;
+        }
+        
+        #sendBtn {
+            width: 46px;
+            height: 46px;
+            border: none;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        #sendBtn:hover {
+            background: var(--accent-strong);
+        }
+        
+        .hints {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .chip {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #cfe0ff;
+            background: #eaf1ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .chip:hover {
+            background: #d9e6ff;
+            transform: translateY(-2px);
+        }
+        
+        .btn-start, .btn-generate, .btn-reset {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-start {
+            background: var(--success);
+        }
+        
+        .btn-start:hover {
+            background: #15803d;
+        }
+        
+        .btn-generate {
+            background: var(--primary);
+        }
+        
+        .btn-generate:hover {
+            background: #1d4ed8;
+        }
+        
+        .btn-reset {
+            background: var(--danger);
+        }
+        
+        .btn-reset:hover {
+            background: #b91c1c;
+        }
+        
+        .ghost {
+            background: #fff;
+            border: 1px solid #cfd8ea;
+            color: var(--ink);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .ghost:hover {
+            background: #f0f4ff;
+        }
+        
+        .reportBox {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.35);
+            padding: 24px;
+            overflow: auto;
+            z-index: 1000;
+        }
+        
+        .emergency-alert {
+            background: #ffebee;
+            border: 2px solid #f44336;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(244, 67, 54, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(244, 67, 54, 0); }
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        .user .avatar {
+            background: var(--accent-strong);
+            margin-right: 0;
+            margin-left: 10px;
+        }
+        
+        .message-content {
+            display: flex;
+            align-items: flex-start;
+        }
+        
+        .user .message-content {
+            flex-direction: row-reverse;
+        }
+        
+        .message-bubble {
+            max-width: calc(100% - 50px);
+        }
+        
+        .timestamp {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            opacity: 0.7;
+            text-align: right;
+        }
+        
+        .api-status {
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin-left: 10px;
+        }
+        
+        .api-status.connected {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .api-status.connecting {
+            background-color: rgba(241, 196, 15, 0.2);
+            color: #f39c12;
+        }
+        
+        .api-status.error {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+        }
+        
+        .progress-bar {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(to right, #4caf50, #8bc34a);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: #4caf50;
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .disclaimer {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #856404;
+        }
+        
+        .doctor-panel {
+            min-height: 0;
+            overflow: auto;
+            max-height: 700px;
+        }
+        
+        .section-title {
+            background: var(--blue-700);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 15px 0 10px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        
+        th, td {
+            padding: 10px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h2><i class="fas fa-stethoscope"></i> AI-Anamnesis</h2>
+                <div class="small">Helping Doctors have more time for you.</div>
+            </div>
+            <button id="settingsBtn" class="ghost"><i class="fa-solid fa-gear"></i> Settings</button>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="patient"><i class="fa-solid fa-user"></i> Patient Portal</div>
+            <div class="tab" data-tab="doctor"><i class="fa-solid fa-user-doctor"></i> Doctor Portal</div>
+        </div>
+
+        <!-- Patient Portal: split layout -->
+        <div id="patient" class="patientSplit">
+            <!-- Left: Personal information -->
+            <section class="panel">
+                <div class="sectionHeader">Personal Information</div>
+                <div class="col">
+                    <label>Patient ID</label>
+                    <input id="patientId" placeholder="e.g., P-2025-0001" />
+                </div>
+                <div class="col">
+                    <label>Full name</label>
+                    <input id="name" />
+                </div>
+                <div class="row">
+                    <div class="col">
+                        <label>Date of birth</label>
+                        <input id="dob" type="date" />
+                    </div>
+                    <div class="col">
+                        <label>Gender</label>
+                        <select id="gender">
+                            <option value="">—</option>
+                            <option>Female</option>
+                            <option>Male</option>
+                            <option>Other</option>
+                            <option>Prefer not to say</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress" id="data-progress" style="width: 10%;"></div>
+                </div>
+
+                <div style="margin-top:18px">
+                    <div class="toolbar">
+                        <span class="small" style="color:var(--muted)">Interview controls</span>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <button id="startBtn" class="btn-start"><i class="fa-regular fa-circle-play"></i> Start</button>
+                            <button id="generateBtn" class="btn-generate"><i class="fa-solid fa-file-medical"></i> Generate Report</button>
+                            <button id="resetBtn" class="btn-reset"><i class="fa-solid fa-rotate-right"></i> Reset</button>
+                        </div>
+                    </div>
+                    <div id="redFlag" class="pill hidden"></div>
+                </div>
+
+                <div class="section-title">Medical Summary</div>
+                <div id="medicalSummary">
+                    <table id="patient-table">
+                        <tr>
+                            <th>Field</th>
+                            <th>Value</th>
+                        </tr>
+                        <tr>
+                            <td>Patient Type</td>
+                            <td id="patient-type-value">New patient</td>
+                        </tr>
+                        <tr>
+                            <td>Consultation Date</td>
+                            <td id="date-value"></td>
+                        </tr>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Right: Chatbot -->
+            <section class="panel">
+                <div class="sectionHeader">AI Assistant <span class="api-status connecting" id="api-status">Connecting</span></div>
+
+                <div class="disclaimer">
+                    <strong>Important:</strong> This is not a substitute for professional medical advice. Always consult a healthcare provider for personal medical concerns.
+                </div>
+
+                <div id="chat" class="chat" aria-live="polite"></div>
+
+                <div class="toolbar">
+                    <div class="composer">
+                        <input id="userInput" placeholder="Type your reply…" />
+                        <button id="sendBtn" title="Send"><i class="fa-solid fa-paper-plane"></i></button>
+                    </div>
+                </div>
+
+                <div id="hints" class="hints"></div>
+            </section>
+        </div>
+
+        <!-- Doctor Portal -->
+        <section id="doctor" class="panel doctor-panel hidden">
+            <div class="sectionHeader">Doctor Portal</div>
+            
+            <div class="row">
+                <div class="col">
+                    <label>Lookup by Patient ID</label>
+                    <div class="toolbar">
+                        <input id="lookupId" placeholder="Patient ID" />
+                        <button id="lookupBtn" class="ghost"><i class="fa-solid fa-magnifying-glass"></i> Load</button>
+                    </div>
+                </div>
+                <div class="col" style="display:flex;align-items:flex-end;justify-content:flex-end">
+                    <button id="copyBtn" class="ghost"><i class="fa-regular fa-copy"></i> Copy Report</button>
+                    <button id="printBtn" class="ghost" style="margin-left: 8px;"><i class="fas fa-print"></i> Print</button>
+                </div>
+            </div>
+            
+            <div class="section-title">Generated Report</div>
+            <div id="report" class="reportBox"></div>
+        </section>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="panel" style="max-width:780px;width:92%;margin:auto">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+                <h3 id="settingsTitle" style="margin:0">Settings</h3>
+                <button id="closeSettings" class="ghost"><i class="fa-solid fa-xmark"></i> Close</button>
+            </div>
+            <div style="height:1px;background:#eef2f7;margin:10px 0"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div><label>OpenRouter API Key</label><input id="s_orKey" placeholder="sk-or-..." /></div>
+                <div><label>Chat Model</label><input id="s_chatModel" value="deepseek/deepseek-chat" /></div>
+                <div><label>Embeddings Model</label><input id="s_embedModel" value="openai/text-embedding-3-large" /></div>
+                <div><label>Qdrant URL</label><input id="s_qUrl" placeholder="https://...qdrant.io:6333" /></div>
+                <div><label>Qdrant API Key</label><input id="s_qKey" placeholder="eyJhbGciOi..." /></div>
+                <div><label>Qdrant Collection</label><input id="s_qCollection" value="med_ru_sections" /></div>
+                <div><label>Qdrant Vector Name (optional)</label><input id="s_qVectorName" placeholder="e.g., text" /></div>
+            </div>
+            <div style="height:1px;background:#eef2f7;margin:10px 0"></div>
+            <div class="small" style="color:var(--muted)">Keys are stored locally in your browser (<code>localStorage</code>). For production, keep secrets server-side.</div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+                <button id="testQdrant" class="ghost">List Qdrant Collections</button>
+                <button id="saveSettings" class="ghost">Save</button>
+            </div>
+            <div id="settingsMsg" class="small" style="margin-top:8px"></div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">Data saved successfully!</div>
+
+    <script>
+        // ============ Config ============
+        const DEFAULTS = {
+            orKey: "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",
+            chatModel: "deepseek/deepseek-chat",
+            embedModel: "openai/text-embedding-3-large",
+            qUrl: "https://c176b577-9660-4f68-aa3b-8dc9ff8c55d1.us-east4-0.gcp.cloud.qdrant.io:6333",
+            qKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3MiOiJtIn0.334d2-vQXPXGzgQeuKJjI_7ttwgG3J5tpEHYouN3d10",
+            qCollection: "med_ru_sections",
+            qVectorName: ""
+        };
+        const CONFIG = { retrieval: { topK: 6, scoreThreshold: null }, maxQuestionTokens: 320, maxTurns: 20 };
+        function getK(k){return localStorage.getItem(k) ?? DEFAULTS[k];}
+        function setK(k,v){localStorage.setItem(k,v);}
+
+        // ============ UI refs ============
+        const chatEl = document.getElementById('chat');
+        const inputEl = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const startBtn = document.getElementById('startBtn');
+        const generateBtn = document.getElementById('generateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const redFlagEl = document.getElementById('redFlag');
+        const reportEl = document.getElementById('report');
+        const apiStatus = document.getElementById('api-status');
+        const dataProgress = document.getElementById('data-progress');
+        const notification = document.getElementById('notification');
+
+        const patientTab = document.querySelector('[data-tab="patient"]');
+        const doctorTab = document.querySelector('[data-tab="doctor"]');
+        const patientSec = document.getElementById('patient');
+        const doctorSec = document.getElementById('doctor');
+
+        const nameEl = document.getElementById('name');
+        const dobEl = document.getElementById('dob');
+        const genderEl = document.getElementById('gender');
+        const patientIdEl = document.getElementById('patientId');
+        const lookupIdEl = document.getElementById('lookupId');
+        const printBtn = document.getElementById('printBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettings = document.getElementById('closeSettings');
+        const s_orKey = document.getElementById('s_orKey');
+        const s_chatModel = document.getElementById('s_chatModel');
+        const s_embedModel = document.getElementById('s_embedModel');
+        const s_qUrl = document.getElementById('s_qUrl');
+        const s_qKey = document.getElementById('s_qKey');
+        const s_qCollection = document.getElementById('s_qCollection');
+        const s_qVectorName = document.getElementById('s_qVectorName');
+        const saveSettingsBtn = document.getElementById('saveSettings');
+        const testQdrantBtn = document.getElementById('testQdrant');
+        const settingsMsg = document.getElementById('settingsMsg');
+        const hintsEl = document.getElementById('hints');
+
+        // ============ State & helpers ============
+        let state = { 
+            started: false, 
+            autoStarted: false, 
+            turns: 0, 
+            messages: [], 
+            history: [], 
+            retrievedContext: '', 
+            patient: {id: '', name: '', dateOfBirth: '', gender: ''}, 
+            snapshot: '',
+            dataCollected: 0
+        };
+
+        // Set current date
+        document.getElementById('date-value').textContent = new Date().toLocaleDateString();
+
+        // Update API status
+        function updateApiStatus(status, text) {
+            apiStatus.className = `api-status ${status}`;
+            apiStatus.textContent = text;
+        }
+
+        // Update progress bar based on data collected
+        function updateProgressBar() {
+            let progress = 10;
+            if (state.patient.id) progress += 15;
+            if (state.patient.name) progress += 15;
+            if (state.patient.dateOfBirth) progress += 15;
+            if (state.patient.gender) progress += 15;
+            if (state.history.length > 0) progress += 30;
+            
+            dataProgress.style.width = `${progress}%`;
+        }
+
+        // Show notification
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function addMsg(role, text, css = role === 'user' ? 'user' : 'bot'){
+            const div = document.createElement('div');
+            div.className = `msg ${css}`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            avatar.innerHTML = role === 'user' ? '<i class="fas fa-user"></i>' : '<i class="fas fa-robot"></i>';
+            
+            const messageBubble = document.createElement('div');
+            messageBubble.className = 'message-bubble';
+            messageBubble.textContent = text;
+            
+            const timestamp = document.createElement('div');
+            timestamp.className = 'timestamp';
+            timestamp.textContent = getCurrentTime();
+            
+            messageBubble.appendChild(timestamp);
+            messageContent.appendChild(avatar);
+            messageContent.appendChild(messageBubble);
+            div.appendChild(messageContent);
+            
+            chatEl.appendChild(div);
+            chatEl.scrollTop = chatEl.scrollHeight;
+            
+            // Update progress
+            updateProgressBar();
+        }
+        
+        function getCurrentTime() {
+            const now = new Date();
+            return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        }
+
+        function note(text){addMsg('note',text,'note');}
+
+        const RED_FLAGS=[/chest pain/i,/short(ness)? of breath/i,/faint|syncope/i,/stroke|numb|weak on one side|droop|slurred/i,/heavy bleeding/i,/severe headache|worst headache/i,/confusion|disoriented/i];
+        function showRedFlagIfAny(text){
+            if(!text) return false;
+            const hit = RED_FLAGS.some(r=>r.test(text));
+            if(hit){ 
+                redFlagEl.textContent="If you have severe chest pain, trouble breathing, confusion, fainting, heavy bleeding, or stroke-like symptoms, please seek emergency care right now."; 
+                redFlagEl.classList.remove('hidden');
+                
+                // Add emergency alert to chat
+                const emergencyAlert = document.createElement('div');
+                emergencyAlert.className = 'emergency-alert';
+                emergencyAlert.innerHTML = "<strong><i class='fas fa-exclamation-triangle'></i> MEDICAL EMERGENCY DETECTED</strong><br>Please seek medical attention immediately.";
+                chatEl.appendChild(emergencyAlert);
+                chatEl.scrollTop = chatEl.scrollHeight;
+            }
+            return hit;
+        }
+        
+        function saveSession(finalReport=null){
+            const id = state.patient.id; if(!id) return;
+            const key=`pt_${id}`;
+            localStorage.setItem(key, JSON.stringify({
+                patient: state.patient,
+                messages: state.messages,
+                retrievedContext: state.retrievedContext,
+                report: finalReport||null,
+                ts: Date.now()
+            }));
+            showNotification("Session saved successfully!");
+        }
+        
+        function loadSessionById(id){
+            const item=localStorage.getItem(`pt_${id}`);
+            return item?JSON.parse(item):null;
+        }
+        
+        function formComplete(){
+            return (patientIdEl.value.trim() && nameEl.value.trim() && dobEl.value && genderEl.value);
+        }
+        
+        function maybeAutoStart(){ 
+            if(!state.started && !state.autoStarted && formComplete()){ 
+                state.autoStarted=true; 
+                begin(); 
+            } 
+        }
+
+        // ============ Providers ============
+        async function orEmbeddings(text){
+            const r=await fetch("https://openrouter.ai/api/v1/embeddings",{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'Authorization':`Bearer ${getK('orKey')}`
+                },
+                body:JSON.stringify({
+                    model: getK('embedModel'),
+                    input: text
+                })
+            });
+            const j=await r.json(); 
+            if(!r.ok) throw new Error('Embeddings failed: '+JSON.stringify(j)); 
+            return j.data[0].embedding;
+        }
+        
+        async function orChat(messages, max_tokens=520){
+            const r=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'Authorization':`Bearer ${getK('orKey')}`
+                },
+                body:JSON.stringify({
+                    model: getK('chatModel'),
+                    messages,
+                    temperature:0.2,
+                    max_tokens
+                })
+            });
+            const j=await r.json(); 
+            if(!r.ok) throw new Error('Chat failed: '+JSON.stringify(j)); 
+            return j.choices?.[0]?.message?.content||'';
+        }
+        
+        async function qdrantSearch(vector){
+            const payload={limit:6,with_payload:true}; 
+            const vname=getK('qVectorName'); 
+            payload.vector = vname?{name:vname,vector}:vector;
+            const r=await fetch(`${getK('qUrl')}/collections/${getK('qCollection')}/points/search`,{
+                method:'POST',
+                headers:{
+                    'Content-Type':'application/json',
+                    'api-key':getK('qKey')
+                },
+                body:JSON.stringify(payload)
+            });
+            const j=await r.json(); 
+            if(!r.ok) throw new Error('Qdrant search failed: '+JSON.stringify(j)); 
+            return (j.result||[]).map(p=>({score:p.score,payload:p.payload}));
+        }
+        
+        async function qdrantListCollections(){
+            const r=await fetch(`${getK('qUrl')}/collections`,{
+                headers:{'api-key':getK('qKey')}
+            }); 
+            const j=await r.json(); 
+            if(!r.ok) throw new Error('Qdrant list failed: '+JSON.stringify(j)); 
+            return j;
+        }
+
+        // ============ RAG control ============
+        async function retrieveContext(queryText){
+            try{
+                const v=await orEmbeddings(queryText);
+                const hits=await qdrantSearch(v);
+                const chunks=hits.map(h=>{
+                    const p=h.payload||{};
+                    const title=p.title||p.section||'';
+                    const body=p.text||p.content||JSON.stringify(p);
+                    return `# ${title}\n${body}`;
+                });
+                const joined=chunks.join('\n\n').slice(0,3500); 
+                state.retrievedContext=joined; 
+                return joined;
+            }catch(e){
+                console.warn('RAG retrieval failed:',e); 
+                return '';
+            }
+        }
+        
+        function controllerSystemPrompt(context, snapshot, history){
+            return(
+`You are an AI-powered virtual medical assistant (ENGLISH ONLY). Be warm, human, and clear—like a compassionate clinician.
+You are NOT a replacement for a licensed physician.
+
+Goal: INTERVIEW the patient to collect anamnesis one question at a time. Keep questions natural and empathetic.
+Distinguish:
+- Anamnesis morbi (HPI: onset, course, triggers, associated symptoms, red flags).
+- Anamnesis vitae (background: past illnesses/surgeries, meds, allergies, lifestyle, family history) only as relevant.
+Avoid final diagnoses; you can list differentials.
+Use retrieved Russian clinical recommendations to guide questions:
+${context || "(no context retrieved)"}
+
+STRICT OUTPUT (no extra text outside these fields):
+NEED_MORE: yes|no
+NEXT_QUESTION: <one concise human question>
+FOCUS: morbi|vitae|other
+RED_FLAGS: yes|no + short reason if yes
+CHECKLIST_MISSING: [comma-separated brief items still missing]
+SNAPSHOT: <very short bullet-like facts so far (<=80 words)>
+CANDIDATES: [up to 5 likely diseases]
+HINTS: [3-6 short hint options for the user, like "Since yesterday", "About a week", "Mild", "Severe", "Comes and goes", "Worse with activity", "Yes", "No"]
+
+Conversation (compact):
+${history || "(no history yet)"}
+
+Working snapshot:
+${snapshot || "(empty)"}`);
+        }
+        
+        function reportUserPrompt(context, history, snapshot, patient){
+            return(
+`Relevant Medical Knowledge (retrieved context):
+${context || "(none)"} 
+
+Conversation History (previous exchanges):
+${history}
+
+Working Snapshot:
+${snapshot}
+Write a cohesive, ESSAY-LIKE ANAMNESIS in ENGLISH for the physician, mirroring the tone and structure of the cardiology/endocrinology/therapy/neurology examples provided by the user. Use flowing paragraphs only (no bullet points, hyphen lists, numbered lists, JSON/XML). Include clear denials ("Denies ..."), timeline of the current complaint, long-term conditions, medications with doses when mentioned, objective tests and key values when available, and a short closing impression with differential and immediate plan. Use bold inline section labels but keep content as narrative paragraphs: Anamnesis morbi, Anamnesis vitae, Clinical data & tests, Current treatment, Impression / Differential, Recommendations.
+
+Output ONLY the essay text, no code blocks, no tags, no JSON.`);
+        }
+
+        // Hints
+        function renderHints(list){
+            hintsEl.innerHTML=''; 
+            const defaults=["Yes","No","Not sure","Since today","About a week","About a month","Mild","Moderate","Severe","Comes and goes","Constant","Worse with activity","Better with rest"];
+            (list?.length?list:defaults).slice(0,8).forEach(txt=>{
+                const b=document.createElement('button');
+                b.className='chip';
+                b.textContent=txt;
+                b.onclick=()=>{
+                    inputEl.value=txt;
+                    sendBtn.click();
+                };
+                hintsEl.appendChild(b);
+            });
+        }
+
+        // Normalize report to paragraphs
+        function paragraphize(t){
+            if(!t)return t; 
+            t=t.replace(/^[\s]*[-–•*]\s+/gm,''); 
+            t=t.replace(/^[\s]*\(?\d+\)?[.)]\s+/gm,''); 
+            t=t.replace(/([^\n])\n(?!\n)/g,'$1 '); 
+            t=t.replace(/\n{3,}/g,'\n\n').trim(); 
+            return t;
+        }
+
+        // ============ Flow ============
+        function begin(){
+            if(state.started) return;
+            state.started=true; 
+            state.turns=0; 
+            state.messages=[]; 
+            state.history=[]; 
+            state.snapshot='';
+            state.patient={
+                id: patientIdEl.value.trim() || `P-${Date.now()}`,
+                name: nameEl.value.trim(),
+                dateOfBirth: dobEl.value || '',
+                gender: genderEl.value || ''
+            };
+            chatEl.innerHTML=''; 
+            redFlagEl.classList.add('hidden');
+            
+            // Update patient table
+            document.getElementById('patient-type-value').textContent = "Active consultation";
+            
+            const greetingName = state.patient.name ? `, ${state.patient.name}` : '';
+            addMsg('assistant', `Hi${greetingName}. I'm here to gather your health history so your doctor can focus on decisions. In your own words, what's bothering you most today?`);
+            renderHints();
+            
+            // Update API status
+            updateApiStatus('connected', 'Connected');
+        }
+        
+        async function nextTurnWithLLM(latestPatientText){
+            if(latestPatientText){ 
+                addMsg('user', latestPatientText); 
+                state.history.push({who:'user',text:latestPatientText}); 
+                showRedFlagIfAny(latestPatientText); 
+            }
+            
+            const convo=state.history.map(m=>`${m.who.toUpperCase()}: ${m.text}`).join('\n').slice(0,3000);
+            const retrievalQuery=(state.snapshot?state.snapshot+"\n":"")+(latestPatientText||"");
+            const ctx=await retrieveContext(retrievalQuery);
+            
+            const system={role:'system',content:controllerSystemPrompt(ctx,state.snapshot,convo)};
+            const user={role:'user',content:'Use the strict format. Ask one question, or say NEED_MORE: no when complete.'};
+            const raw=await orChat([system,user],520);
+            
+            state.messages.push(system,user,{role:'assistant',content:raw});
+            
+            function extract(label){
+                const re=new RegExp(`${label}:\\s*([\\s\\S]*?)(\\n[A-Z_]+:|$)`,'i');
+                const m=raw.match(re);
+                return m?m[1].trim():'';
+            }
+            
+            const needMore=/yes/i.test(extract('NEED_MORE'));
+            const nextQ=extract('NEXT_QUESTION'); 
+            const red=extract('RED_FLAGS'); 
+            const snapshot=extract('SNAPSHOT'); 
+            const hintsRaw=extract('HINTS');
+            
+            let hints=[]; 
+            if(hintsRaw){ 
+                try{hints=JSON.parse(hintsRaw);}
+                catch{hints=hintsRaw.split(/,\s*/).filter(Boolean);} 
+            }
+            
+            if(/yes/i.test(red)){ 
+                redFlagEl.textContent="If you have severe chest pain, trouble breathing, confusion, fainting, heavy bleeding, or stroke-like symptoms, please seek emergency care right now."; 
+                redFlagEl.classList.remove('hidden'); 
+            }
+            
+            if(snapshot) state.snapshot=snapshot.slice(0,600);
+            
+            if(!needMore || state.turns>=CONFIG.maxTurns){ 
+                await finishInterview(); 
+                return; 
+            }
+            
+            const question=nextQ || 'Could you tell me a bit more about that?';
+            addMsg('assistant',question); 
+            state.history.push({who:'assistant',text:question}); 
+            renderHints(hints); 
+            saveSession();
+        }
+        
+        async function finishInterview(){
+            if(!state.started) return;
+            addMsg('assistant',"Thanks — I'll now prepare a clear, copy-ready summary for your physician.");
+            state.started=false;
+            
+            const history=state.history.map(m=>`${m.who.toUpperCase()}: ${m.text}`).join('\n').slice(0,4000);
+            const context=state.retrievedContext;
+            const messages=[
+                {role:'system',content:'You produce cohesive, human, physician-facing prose without adding facts. No bullet points.'},
+                {role:'user',content:reportUserPrompt(context,history,state.snapshot,state.patient)}
+            ];
+            
+            addMsg('assistant', "Generating report...");
+            
+            const out=await orChat(messages,1200);
+            const para=paragraphize(out);
+            
+            reportEl.textContent=para;
+            saveSession(para);
+            
+            // Update patient table
+            document.getElementById('patient-type-value').textContent = "Report generated";
+            
+            addMsg('assistant', "Report has been generated and saved. You can view it in the Doctor Portal.");
+        }
+
+        // ============ Events ============
+        startBtn.onclick=()=>{ 
+            if(formComplete()) begin(); 
+            else addMsg('assistant',"Before we start, please enter your Patient ID, name, date of birth, and gender."); 
+        };
+        
+        generateBtn.onclick=finishInterview;
+        
+        resetBtn.onclick=()=>{
+            location.reload();
+        };
+        
+        sendBtn.onclick=async()=>{ 
+            if(!state.started) return; 
+            const text=inputEl.value.trim(); 
+            if(!text) return; 
+            inputEl.value=''; 
+            state.turns+=1; 
+            await nextTurnWithLLM(text); 
+        };
+        
+        inputEl.addEventListener('keydown',e=>{ 
+            if(e.key==='Enter'){ 
+                e.preventDefault(); 
+                sendBtn.click(); 
+            }
+        });
+
+        // Auto-start when personal info is filled
+        [nameEl,dobEl,genderEl,patientIdEl].forEach(el=>el.addEventListener('input',maybeAutoStart));
+
+        // Tabs
+        patientTab.onclick=()=>{
+            patientTab.classList.add('active');
+            doctorTab.classList.remove('active');
+            patientSec.classList.remove('hidden');
+            doctorSec.classList.add('hidden');
+        };
+        
+        doctorTab.onclick=()=>{
+            doctorTab.classList.add('active');
+            patientTab.classList.remove('active');
+            patientSec.classList.add('hidden');
+            doctorSec.classList.remove('hidden');
+        };
+
+        // Doctor view
+        document.getElementById('lookupBtn')?.addEventListener('click',()=>{
+            const id=lookupIdEl.value.trim();
+            const s=loadSessionById(id);
+            reportEl.textContent=s?.report||'(No report found for this ID)';
+            if(s?.report) {
+                showNotification("Patient record loaded successfully!");
+            }
+        });
+        
+        document.getElementById('copyBtn')?.addEventListener('click',async()=>{
+            try{
+                await navigator.clipboard.writeText(reportEl.textContent);
+                showNotification("Report copied to clipboard!");
+            }catch{
+                showNotification("Failed to copy report.");
+            }
+        });
+        
+        printBtn.addEventListener('click', function() {
+            window.print();
+        });
+
+        // Settings modal
+        settingsBtn.onclick=()=>{
+            s_orKey.value=getK('orKey');
+            s_chatModel.value=getK('chatModel');
+            s_embedModel.value=getK('embedModel');
+            s_qUrl.value=getK('qUrl');
+            s_qKey.value=getK('qKey');
+            s_qCollection.value=getK('qCollection');
+            s_qVectorName.value=getK('qVectorName')||'';
+            settingsMsg.textContent='';
+            settingsModal.style.display='block';
+        };
+        
+        closeSettings.onclick=()=>settingsModal.style.display='none';
+        
+        saveSettingsBtn.onclick=()=>{
+            setK('orKey',s_orKey.value.trim());
+            setK('chatModel',s_chatModel.value.trim());
+            setK('embedModel',s_embedModel.value.trim());
+            setK('qUrl',s_qUrl.value.trim());
+            setK('qKey',s_qKey.value.trim());
+            setK('qCollection',s_qCollection.value.trim());
+            setK('qVectorName',s_qVectorName.value.trim());
+            settingsMsg.textContent='Settings saved successfully.';
+            showNotification("Settings saved!");
+        };
+        
+        testQdrantBtn.onclick=async()=>{
+            settingsMsg.textContent='Testing Qdrant connection...';
+            try{
+                const j=await qdrantListCollections();
+                settingsMsg.innerHTML='Collections: <code>'+(j?.result?.collections?.map(c=>c.name).join(', ')||'none')+'</code>';
+            }catch(e){
+                settingsMsg.textContent='Error: '+e.message+' (Check keys / CORS)';
+            }
+        };
+
+        // Simulate API connection status
+        setTimeout(() => {
+            updateApiStatus('connected', 'Connected');
+        }, 1500);
+    </script>
+</body>
+</html>
